@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Updates the system, installs cloudflared and llama.cpp, downloads the Lift model, and adds the llama-start,
-# llama-stop, llama-restart and cloudflared-restart shortcuts to ~/.bashrc. For Debian/Ubuntu.
+# llama-stop, llama-restart and cloudflared-restart shortcuts to ~/.bashrc, then runs llama-start. For Debian/Ubuntu.
 # The model, keys and log all live in the folder you run it from. Safe to run again from the same folder.
 # Run it as the user that will run the server, not with sudo; it asks for the password when needed.
 set -euo pipefail
@@ -60,8 +60,16 @@ alias cloudflared-restart='if [ -s "$cloudflared_key" ]; then sudo cloudflared s
 BLOCK
 } > "$bashrc"
 
-for file in "$models_ini" "$dir/.apikey.txt"; do
-  [ -s "$file" ] || echo "Missing: $file (create it before running llama-start)"
-done
 [ -s "$cloudflared_key" ] || echo "Missing: $cloudflared_key (create it, then run cloudflared-restart)"
-echo "Done. Run 'source ~/.bashrc', then use llama-start, llama-stop, llama-restart and cloudflared-restart."
+
+ready=1
+for file in "$models_ini" "$dir/.apikey.txt"; do
+  [ -s "$file" ] || { echo "Missing: $file (create it, then run llama-start)"; ready=0; }
+done
+
+# Aliases only work in an interactive shell, so -i is needed; it also loads ~/.bashrc.
+if [ "$ready" = 1 ]; then
+  bash -ic 'llama-start'
+fi
+
+echo "Done. To use llama-start, llama-stop, llama-restart and cloudflared-restart in this terminal, run 'source ~/.bashrc' or open a new one."
